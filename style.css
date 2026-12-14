@@ -942,3 +942,29 @@ body#login-body {
 #threads-body .morelink:hover {
   text-decoration: underline;
 }
+
+/* Monospace text for story bodies and comments */
+.toptext,
+.hnes-comment > .body > .text {
+  font-family: 'Monaspace Krypton Frozen', monospace;
+  font-size: 16px;
+  font-feature-settings: "calt", "dlig", "ss01", "ss02", "ss03", "ss04", "ss05", "ss06", "ss07", "ss08";
+  font-variation-settings: "slnt" 0, "wdth" 100, "wght" 300;
+  line-height: 1.2;
+}
+
+.toptext {
+  display: block;
+  width: 800px;
+  color: #000;
+}
+
+.toptext a,
+#hnes-comments .hnes-comment > .body > .text a,
+#hnes-comments .hnes-comment > .body > .text a:visited {
+  color: #55b;
+}
+
+.hnes-comment > .body > .text pre {
+  background: linear-gradient(rgba(0, 0, 0, 0.2), rgba(0, 0, 0, 0.2));
+}
