@@ -4,6 +4,15 @@
     "version": "1.6.0.3",
     "description": "Hacker News Enhanced.",
     "manifest_version": 2,
+    "browser_specific_settings": {
+      "gecko": {
+        "id": "hnes@jleight",
+        "update_url": "https://github.com/jleight/HNES/releases/latest/download/updates.json",
+        "data_collection_permissions": {
+          "required": ["none"]
+        }
+      }
+    },
     "background": {
       "scripts": ["background.js"]
     },

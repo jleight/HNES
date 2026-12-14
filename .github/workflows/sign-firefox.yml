@@ -1,0 +1,55 @@
+name: Sign Firefox add-on
+
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  sign:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Set manifest version from tag
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          if ! [[ "$version" =~ ^[0-9]+(\.[0-9]+){0,3}$ ]]; then
+            echo "Tag $GITHUB_REF_NAME is not a valid add-on version (up to four dot-separated numbers)"
+            exit 1
+          fi
+          jq --arg v "$version" '.version = $v' manifest.json > manifest.json.tmp
+          mv manifest.json.tmp manifest.json
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Sign (unlisted)
+        run: >
+          npx --yes web-ext@10.10.0 sign
+          --channel=unlisted
+          --ignore-files ".github/**" "screenshots/**" "notes" "zip.sh" "js/jquery-3.2.1.js"
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.AMO_JWT_ISSUER }}
+          WEB_EXT_API_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+
+      - name: Build update manifest
+        run: |
+          xpi="hnes-$VERSION.xpi"
+          mv web-ext-artifacts/*.xpi "$xpi"
+          jq -n \
+            --arg id "$(jq -r .browser_specific_settings.gecko.id manifest.json)" \
+            --arg version "$VERSION" \
+            --arg link "https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/$xpi" \
+            --arg hash "sha256:$(sha256sum "$xpi" | cut -d' ' -f1)" \
+            '{addons: {($id): {updates: [{version: $version, update_link: $link, update_hash: $hash}]}}}' \
+            > updates.json
+          cat updates.json
+
+      - name: Create GitHub release
+        run: gh release create "$GITHUB_REF_NAME" "hnes-$VERSION.xpi" updates.json --title "$GITHUB_REF_NAME" --latest
+        env:
+          GH_TOKEN: ${{ github.token }}
